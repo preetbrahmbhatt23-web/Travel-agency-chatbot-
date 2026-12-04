@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chatbot Webhook Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e6efec; --panel:#f7fbfa; --ink:#0f2a2e; --muted:#5a7176; --line:#c3d4d0;
+  --wa:#1b8a5a; --wa-soft:#d4eee2; --ig:#b4306b; --ig-soft:#f6dbe8;
+  --amber:#c98a00; --amber-soft:#faecc4; --bad:#b3261e; --bad-soft:#f8d9d6;
+  --code-bg:#0f2a2e; --code-ink:#cfe9e2;
+  --accent:var(--wa); --accent-soft:var(--wa-soft);
+  --ui:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0b1a1d; --panel:#122428; --ink:#e3f0ed; --muted:#8aa5a9; --line:#26434a;
+    --wa:#43c58a; --wa-soft:#15382b; --ig:#ee6fa4; --ig-soft:#3d1b2c;
+    --amber:#e8b33a; --amber-soft:#3a2f10; --bad:#ff8a80; --bad-soft:#40201e;
+    --code-bg:#08130f; --code-ink:#bfe3d8;
+    color-scheme:dark;
+  }
+}
+body[data-channel="instagram"]{--accent:var(--ig);--accent-soft:var(--ig-soft)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:15px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+header.top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:6px 0 0;max-width:56ch}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;padding:8px 18px;border-radius:999px;cursor:pointer;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.seg button[aria-pressed="true"][data-v="test"]{background:var(--amber);color:#1a1200}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.settings{display:grid;grid-template-columns:2fr 1fr;gap:12px;padding:14px;margin-bottom:16px;align-items:end}
+.urlline{grid-column:1/-1;font-family:var(--mono);font-size:12.5px;color:var(--muted);word-break:break-all}
+.urlline b{color:var(--ink);font-weight:600}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:600}
+input[type=text],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 11px;color:var(--ink);width:100%}
+textarea{resize:vertical}
+.main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px}
+@media (max-width:860px){.main,.settings{grid-template-columns:1fr}}
+.pane{display:flex;flex-direction:column;min-height:560px}
+.pane-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.pane-h h2{margin:0;font-size:16px;font-weight:800}
+.who{display:flex;align-items:center;gap:10px;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.thread{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;max-height:440px;min-height:240px;background:
+  linear-gradient(var(--accent-soft),var(--accent-soft)) 0 0/100% 100% no-repeat}
+.empty{margin:auto;text-align:center;color:var(--muted);max-width:34ch}
+.msg{align-self:flex-end;max-width:82%;background:var(--panel);border:1px solid var(--line);border-radius:14px 14px 3px 14px;padding:9px 12px}
+.msg .t{white-space:pre-wrap;word-break:break-word}
+.msg .meta{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:5px;font-size:12px;color:var(--muted)}
+.note{align-self:center;font-size:12.5px;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:999px;padding:4px 12px}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px}
+.chip.ok{background:var(--wa-soft);color:var(--wa)}
+.chip.wait{background:var(--amber-soft);color:var(--amber)}
+.chip.err{background:var(--bad-soft);color:var(--bad)}
+.composer{border-top:1px solid var(--line);padding:12px 14px;display:grid;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:4px 11px;cursor:pointer;font-size:13px}
+.chips button:hover{border-color:var(--accent)}
+.row{display:flex;gap:10px;align-items:stretch}
+.row textarea{flex:1;min-height:46px}
+.send{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:0 20px;font-weight:800;cursor:pointer}
+.send:disabled{opacity:.55;cursor:wait}
+.opts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.opts.three{grid-template-columns:repeat(3,1fr)}
+@media (max-width:560px){.opts,.opts.three{grid-template-columns:1fr}}
+.tabs{display:flex;gap:2px;padding:8px 10px 0;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:transparent;padding:9px 14px;cursor:pointer;font-weight:700;color:var(--muted);border-bottom:3px solid transparent}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tabpanel{padding:14px;overflow:auto;flex:1}
+.tabpanel[hidden]{display:none}
+pre.code{margin:0;background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:12.5px;line-height:1.5;padding:12px;border-radius:10px;overflow:auto;max-height:380px;white-space:pre-wrap;word-break:break-word}
+.tools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:7px 13px;cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.logitem{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--bg)}
+.logitem summary{cursor:pointer;padding:9px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;list-style:none}
+.logitem summary::-webkit-details-marker{display:none}
+.logitem .m{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.logitem .body{padding:0 12px 12px;display:grid;gap:8px}
+.logitem h3{margin:6px 0 0;font-size:12.5px;color:var(--muted)}
+.hint{font-size:13px;color:var(--muted);margin:0 0 12px}
+.verdict{margin-top:12px;padding:10px 12px;border-radius:10px;font-weight:600}
+.verdict.ok{background:var(--wa-soft);color:var(--wa)}
+.verdict.err{background:var(--bad-soft);color:var(--bad)}
+.banner{margin:0 0 16px;padding:10px 14px;border-radius:12px;background:var(--amber-soft);color:var(--ink);border:1px solid var(--amber);font-size:14px}
+@media (prefers-reduced-motion:no-preference){.msg{animation:pop .18s ease-out}@keyframes pop{from{transform:translateY(4px);opacity:0}}}
+</style>
+</head>
+<body data-channel="whatsapp">
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Chatbot Webhook Console</h1>
+      <p class="sub">Send test customer messages to your n8n WhatsApp and Instagram webhooks, check Meta verification, and inspect every request.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Channel">
+      <button type="button" data-ch="whatsapp" aria-pressed="true">WhatsApp</button>
+      <button type="button" data-ch="instagram" aria-pressed="false">Instagram</button>
+    </div>
+  </header>
+
+  <p class="banner">Replies are not shown here. Your workflow answers through the WhatsApp or Instagram API, so the bot's reply arrives on that platform. This page confirms the webhook accepted the message; check the execution in n8n to see what the bot did.</p>
+
+  <section class="card settings" aria-label="Webhook settings">
+    <label class="f">n8n base URL
+      <input type="text" id="base" value="https://zexers.app.n8n.cloud" spellcheck="false" autocomplete="off">
+    </label>
+    <div>
+      <div style="font-size:13px;color:var(--muted);font-weight:600;margin-bottom:4px">URL type</div>
+      <div class="seg" role="group" aria-label="URL type" style="display:flex">
+        <button type="button" data-v="prod" aria-pressed="true" style="flex:1">Production</button>
+        <button type="button" data-v="test" aria-pressed="false" style="flex:1">Test</button>
+      </div>
+    </div>
+    <div class="urlline">POST <b id="postUrl"></b><br>GET &nbsp;<b id="getUrl"></b></div>
+  </section>
+
+  <div class="main">
+    <section class="card pane" aria-label="Send a message">
+      <div class="pane-h">
+        <div class="who"><span class="dot"></span><span id="whoLabel">Customer on WhatsApp</span></div>
+        <button class="btn" type="button" id="clearThread">Clear chat</button>
+      </div>
+      <div class="thread" id="thread" aria-live="polite">
+        <div class="empty" id="empty">No messages sent yet. Type below or pick a sample to send one to your webhook.</div>
+      </div>
+      <div class="composer">
+        <div class="chips" id="samples"></div>
+        <div class="opts three" id="idFields"></div>
+        <div class="opts">
+          <label class="f">Event to send
+            <select id="event"></select>
+          </label>
+          <label class="f" id="nameWrap">Customer name
+            <input type="text" id="custName" value="Asha Patel" autocomplete="off">
+          </label>
+        </div>
+        <div class="row">
+          <textarea id="text" rows="2" placeholder="Type a customer message. Enter sends, Shift+Enter adds a line."></textarea>
+          <button class="send" type="button" id="sendBtn">Send to webhook</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card pane" aria-label="Request details">
+      <div class="tabs" role="tablist">
+        <button role="tab" type="button" aria-selected="true" data-tab="payload">Payload</button>
+        <button role="tab" type="button" aria-selected="false" data-tab="log">Request log <span id="logCount" class="chip wait" style="margin-left:4px">0</span></button>
+        <button role="tab" type="button" aria-selected="false" data-tab="verify">Verify webhook</button>
+      </div>
+
+      <div class="tabpanel" id="tab-payload">
+        <p class="hint">This is the exact JSON that will be sent, in Meta's webhook format. It updates as you type.</p>
+        <pre class="code" id="payloadPre"></pre>
+        <div class="tools">
+          <button class="btn" type="button" id="copyJson">Copy JSON</button>
+          <button class="btn" type="button" id="copyCurl">Copy as curl</button>
+        </div>
+      </div>
+
+      <div class="tabpanel" id="tab-log" hidden>
+        <p class="hint" id="logEmpty">Requests will appear here with the response from n8n.</p>
+        <div id="logList"></div>
+        <div class="tools"><button class="btn" type="button" id="clearLog">Clear log</button></div>
+      </div>
+
+      <div class="tabpanel" id="tab-verify" hidden>
+        <p class="hint">Meta calls this GET URL once when you save the callback URL. The webhook should echo the challenge only when the token matches the one in the "Token Valid?" node.</p>
+        <div class="opts">
+          <label class="f">Verify token
+            <input type="text" id="vtoken" placeholder="The token you set in n8n" autocomplete="off">
+          </label>
+          <label class="f">Challenge
+            <input type="text" id="vchallenge" value="1158201444" autocomplete="off">
+          </label>
+        </div>
+        <div class="tools"><button class="btn primary" type="button" id="verifyBtn">Run verification</button></div>
+        <div id="verifyOut"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var store = {
+    get:function(k,d){ try{ var v=localStorage.getItem(k); return v===null?d:v; }catch(e){ return d; } },
+    set:function(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  };
+
+  var state = {
+    channel: store.get('wc_channel','whatsapp'),
+    mode: store.get('wc_mode','prod'),
+    lastSent: null,
+    logs: []
+  };
+
+  var SAMPLES = [
+    'Hi, I want to plan a trip',
+    'I want a Kashmir trip for 2 people from Ahmedabad',
+    'Six days, around Rs. 20,000 per person',
+    'मुझे मनाली का पैकेज चाहिए',
+    'મને ગોવાની ટ્રીપ વિશે માહિતી જોઈએ છે',
+    'What is your cancellation policy?',
+    'I want to talk to a human agent'
+  ];
+
+  var EVENTS = {
+    whatsapp: [
+      ['text','Customer text message'],
+      ['duplicate','Duplicate delivery (same message ID)'],
+      ['status','Delivery receipt (should be ignored)'],
+      ['own','Message from the agency number (should be ignored)']
+    ],
+    instagram: [
+      ['text','Customer text message'],
+      ['duplicate','Duplicate delivery (same message ID)'],
+      ['echo','Echo of the agency\u2019s own reply (should be ignored)'],
+      ['read','Read receipt (should be ignored)']
+    ]
+  };
+
+  var FIELDS = {
+    whatsapp: [
+      ['wa_from','Customer phone (with country code)','919876543210'],
+      ['wa_agency','Agency display number','911234567890'],
+      ['wa_phoneid','Phone number ID','100000000000001']
+    ],
+    instagram: [
+      ['ig_sender','Customer Instagram-scoped ID','1234567890123456'],
+      ['ig_agency','Agency Instagram account ID','17841400000000000']
+    ]
+  };
+
+  function rid(prefix){
+    var s=''; var c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    for(var i=0;i<20;i++) s+=c.charAt(Math.floor(Math.random()*c.length));
+    return prefix+s;
+  }
+  function val(id){ var el=$(id); return el?el.value.trim():''; }
+
+  function baseUrl(){ return $('base').value.trim().replace(/\/+$/,''); }
+  function pathFor(ch){ return ch==='whatsapp'?'whatsapp-webhook':'instagram-webhook'; }
+  function fullUrl(){
+    return baseUrl() + (state.mode==='test'?'/webhook-test/':'/webhook/') + pathFor(state.channel);
+  }
+
+  function buildPayload(text, forceId){
+    var ev = $('event').value;
+    var now = Math.floor(Date.now()/1000);
+    if(state.channel==='whatsapp'){
+      var from = val('wa_from'), agency = val('wa_agency'), pid = val('wa_phoneid');
+      var metadata = { display_phone_number: agency, phone_number_id: pid };
+      var value;
+      if(ev==='status'){
+        value = { messaging_product:'whatsapp', metadata: metadata,
+          statuses:[{ id: forceId||rid('wamid.TEST'), status:'delivered', timestamp:String(now), recipient_id: from }] };
+      } else {
+        var sender = ev==='own' ? agency : from;
+        value = { messaging_product:'whatsapp', metadata: metadata,
+          contacts:[{ profile:{ name: val('custName') }, wa_id: sender }],
+          messages:[{ from: sender, id: forceId||rid('wamid.TEST'), timestamp:String(now), type:'text', text:{ body:text } }] };
+      }
+      return { object:'whatsapp_business_account',
+        entry:[{ id:'WABA_TEST_ID', changes:[{ field:'messages', value:value }] }] };
+    }
+    var sender2 = val('ig_sender'), acct = val('ig_agency');
+    var evt = { sender:{ id: sender2 }, recipient:{ id: acct }, timestamp: Date.now() };
+    if(ev==='echo'){
+      evt.sender = { id: acct }; evt.recipient = { id: sender2 };
+      evt.message = { mid: forceId||rid('mid.TEST'), text:text, is_echo:true };
+    } else if(ev==='read'){
+      evt.read = { mid: forceId||rid('mid.TEST') };
+    } else {
+      evt.message = { mid: forceId||rid('mid.TEST'), text:text };
+    }
+    return { object:'instagram', entry:[{ id: acct, time: Date.now(), messaging:[evt] }] };
+  }
+
+  function currentText(){ return $('text').value.trim() || 'Hi, I want to plan a trip'; }
+
+  function renderPreview(){
+    var ev = $('event').value, p;
+    if(ev==='duplicate' && state.lastSent){ p = state.lastSent.payload; }
+    else { p = buildPayload(currentText(), 'PREVIEW_ID'); }
+    $('payloadPre').textContent = JSON.stringify(p,null,2);
+    $('postUrl').textContent = fullUrl();
+    $('getUrl').textContent = fullUrl() + '?hub.mode=subscribe&hub.verify_token=\u2026&hub.challenge=\u2026';
+  }
+
+  function renderFields(){
+    var box = $('idFields'); box.innerHTML='';
+    FIELDS[state.channel].forEach(function(f){
+      var l = document.createElement('label'); l.className='f'; l.textContent=f[1];
+      var i = document.createElement('input'); i.type='text'; i.id=f[0];
+      i.value = store.get('wc_'+f[0], f[2]); i.autocomplete='off';
+      i.addEventListener('input', function(){ store.set('wc_'+f[0], i.value); renderPreview(); });
+      l.appendChild(i); box.appendChild(l);
+    });
+    box.className = 'opts ' + (FIELDS[state.channel].length===3?'three':'');
+    var sel = $('event'); sel.innerHTML='';
+    EVENTS[state.channel].forEach(function(e){
+      var o=document.createElement('option'); o.value=e[0]; o.textContent=e[1]; sel.appendChild(o);
+    });
+    $('nameWrap').style.display = state.channel==='whatsapp' ? '' : 'none';
+  }
+
+  function applyChannel(){
+    document.body.setAttribute('data-channel', state.channel);
+    document.querySelectorAll('[data-ch]').forEach(function(b){
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-ch')===state.channel));
+    });
+    $('whoLabel').textContent = 'Customer on ' + (state.channel==='whatsapp'?'WhatsApp':'Instagram');
+    renderFields(); renderPreview();
+  }
+  function applyMode(){
+    document.querySelectorAll('[data-v]').forEach(function(b){
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-v')===state.mode));
+    });
+    renderPreview();
+  }
+
+  function addBubble(text){
+    $('empty').style.display='none';
+    var d=document.createElement('div'); d.className='msg';
+    var t=document.createElement('div'); t.className='t'; t.textContent=text;
+    var m=document.createElement('div'); m.className='meta';
+    var time=document.createElement('span'); time.textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+    var chip=document.createElement('span'); chip.className='chip wait'; chip.textContent='Sending';
+    m.appendChild(time); m.appendChild(chip); d.appendChild(t); d.appendChild(m);
+    $('thread').appendChild(d); $('thread').scrollTop=$('thread').scrollHeight;
+    return chip;
+  }
+  function addNote(text){
+    $('empty').style.display='none';
+    var d=document.createElement('div'); d.className='note'; d.textContent=text;
+    $('thread').appendChild(d); $('thread').scrollTop=$('thread').scrollHeight;
+  }
+  function setChip(chip, cls, label){ chip.className='chip '+cls; chip.textContent=label; }
+
+  function hintFor(status, text){
+    if(status===404){
+      return state.mode==='test'
+        ? 'Test URLs only listen after you click "Execute workflow" in n8n, and only for one request.'
+        : 'No active webhook here. Publish the workflow in n8n, or switch to Test and click "Execute workflow".';
+    }
+    if(status===0) return 'Could not reach n8n. Check the base URL and your connection.';
+    if(status>=500) return 'n8n returned an error. Open the execution in n8n for details.';
+    return '';
+  }
+
+  function pretty(s){ try{ return JSON.stringify(JSON.parse(s),null,2); }catch(e){ return s; } }
+
+  function logEntry(e){
+    state.logs.unshift(e); renderLog();
+  }
+  function renderLog(){
+    var list=$('logList'); list.innerHTML='';
+    $('logCount').textContent=String(state.logs.length);
+    $('logEmpty').style.display = state.logs.length?'none':'';
+    state.logs.forEach(function(e){
+      var det=document.createElement('details'); det.className='logitem';
+      var sum=document.createElement('summary');
+      var chip=document.createElement('span');
+      chip.className='chip '+(e.ok?'ok':'err'); chip.textContent=e.status?String(e.status):'Failed';
+      var m=document.createElement('span'); m.className='m'; m.textContent=e.method+' '+e.path+' \u00b7 '+e.ms+' ms \u00b7 '+e.time;
+      var lab=document.createElement('span'); lab.textContent=e.label;
+      sum.appendChild(chip); sum.appendChild(lab); sum.appendChild(m); det.appendChild(sum);
+      var body=document.createElement('div'); body.className='body';
+      function block(title,txt){
+        var h=document.createElement('h3'); h.textContent=title;
+        var p=document.createElement('pre'); p.className='code'; p.textContent=txt||'(empty)';
+        body.appendChild(h); body.appendChild(p);
+      }
+      if(e.hint){ var hh=document.createElement('div'); hh.className='verdict err'; hh.textContent=e.hint; body.appendChild(hh); }
+      block('URL', e.url);
+      if(e.req) block('Request body', e.req);
+      block('Response', e.res);
+      det.appendChild(body); list.appendChild(det);
+    });
+  }
+
+  function send(){
+    var ev=$('event').value;
+    var text=currentText();
+    var payload, label, bubbleText;
+    if(ev==='duplicate'){
+      if(!state.lastSent){ addNote('Send a normal message first, then use "Duplicate delivery".'); return; }
+      payload=state.lastSent.payload; bubbleText=state.lastSent.text+'  (duplicate delivery)'; label='Duplicate delivery';
+    } else {
+      payload=buildPayload(text); bubbleText=text;
+      label = ev==='text'?'Text message':EVENTS[state.channel].filter(function(x){return x[0]===ev;})[0][1];
+    }
+    var chip=null;
+    if(ev==='text'||ev==='duplicate') chip=addBubble(bubbleText);
+    else addNote('Sent: '+label);
+
+    var url=fullUrl(), body=JSON.stringify(payload,null,2), t0=performance.now();
+    var btn=$('sendBtn'); btn.disabled=true;
+    fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+      .then(function(r){ return r.text().then(function(txt){ return {r:r,txt:txt}; }); })
+      .then(function(o){
+        var ms=Math.round(performance.now()-t0), ok=o.r.ok;
+        if(chip) setChip(chip, ok?'ok':'err', ok?'Accepted '+o.r.status:'Error '+o.r.status);
+        if(ok && (ev==='text')) state.lastSent={payload:payload,text:text};
+        logEntry({ok:ok,status:o.r.status,method:'POST',path:'/'+pathFor(state.channel),ms:ms,time:new Date().toLocaleTimeString(),label:label,url:url,req:body,res:pretty(o.txt),hint:ok?'':hintFor(o.r.status,o.txt)});
+      })
+      .catch(function(err){
+        var ms=Math.round(performance.now()-t0);
+        if(chip) setChip(chip,'err','Not delivered');
+        logEntry({ok:false,status:0,method:'POST',path:'/'+pathFor(state.channel),ms:ms,time:new Date().toLocaleTimeString(),label:label,url:url,req:body,res:String(err&&err.message||err),hint:hintFor(0)+' If you opened this file from disk and the URL is right, the browser may be blocking the request (CORS).'});
+      })
+      .then(function(){ btn.disabled=false; renderPreview(); });
+  }
+
+  function runVerify(){
+    var token=$('vtoken').value, ch=$('vchallenge').value||'12345';
+    var url=fullUrl()+'?hub.mode=subscribe&hub.verify_token='+encodeURIComponent(token)+'&hub.challenge='+encodeURIComponent(ch);
+    var out=$('verifyOut'); out.innerHTML='';
+    var t0=performance.now();
+    function show(cls,msg){ var d=document.createElement('div'); d.className='verdict '+cls; d.textContent=msg; out.appendChild(d); }
+    fetch(url).then(function(r){ return r.text().then(function(txt){ return {r:r,txt:txt}; }); })
+      .then(function(o){
+        var ms=Math.round(performance.now()-t0);
+        if(o.r.ok && o.txt.trim()===ch) show('ok','Verification works: the webhook echoed the challenge.');
+        else if(o.r.status===403) show('err','The webhook rejected this token (403). Check it matches the "Token Valid?" node.');
+        else if(o.r.status===404) show('err',hintFor(404));
+        else show('err','Unexpected response ('+o.r.status+'). The challenge was not echoed back.');
+        var pre=document.createElement('pre'); pre.className='code'; pre.style.marginTop='10px';
+        pre.textContent='GET '+url+'\n\nStatus: '+o.r.status+'\nResponse: '+(o.txt||'(empty)');
+        out.appendChild(pre);
+        logEntry({ok:o.r.ok,status:o.r.status,method:'GET',path:'/'+pathFor(state.channel),ms:ms,time:new Date().toLocaleTimeString(),label:'Verification',url:url,req:'',res:o.txt,hint:o.r.ok?'':hintFor(o.r.status)});
+      })
+      .catch(function(err){
+        show('err',hintFor(0));
+        logEntry({ok:false,status:0,method:'GET',path:'/'+pathFor(state.channel),ms:Math.round(performance.now()-t0),time:new Date().toLocaleTimeString(),label:'Verification',url:url,req:'',res:String(err&&err.message||err),hint:hintFor(0)});
+      });
+  }
+
+  function copy(text, btn){
+    var done=function(){ var o=btn.textContent; btn.textContent='Copied'; setTimeout(function(){ btn.textContent=o; },1400); };
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done,function(){}); }
+    else { var ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');done();}catch(e){} document.body.removeChild(ta); }
+  }
+
+  SAMPLES.forEach(function(s){
+    var b=document.createElement('button'); b.type='button'; b.textContent=s;
+    b.addEventListener('click',function(){ $('text').value=s; $('event').value='text'; renderPreview(); $('text').focus(); });
+    $('samples').appendChild(b);
+  });
+
+  document.querySelectorAll('[data-ch]').forEach(function(b){
+    b.addEventListener('click',function(){ state.channel=b.getAttribute('data-ch'); store.set('wc_channel',state.channel); applyChannel(); });
+  });
+  document.querySelectorAll('[data-v]').forEach(function(b){
+    b.addEventListener('click',function(){ state.mode=b.getAttribute('data-v'); store.set('wc_mode',state.mode); applyMode(); });
+  });
+  document.querySelectorAll('[data-tab]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var t=b.getAttribute('data-tab');
+      document.querySelectorAll('[data-tab]').forEach(function(x){ x.setAttribute('aria-selected',String(x===b)); });
+      ['payload','log','verify'].forEach(function(n){ $('tab-'+n).hidden = n!==t; });
+    });
+  });
+
+  $('base').value = store.get('wc_base', $('base').value);
+  $('vtoken').value = store.get('wc_vtoken','');
+  $('custName').value = store.get('wc_name', $('custName').value);
+  $('base').addEventListener('input',function(){ store.set('wc_base',$('base').value); renderPreview(); });
+  $('vtoken').addEventListener('input',function(){ store.set('wc_vtoken',$('vtoken').value); });
+  $('custName').addEventListener('input',function(){ store.set('wc_name',$('custName').value); renderPreview(); });
+  $('text').addEventListener('input',renderPreview);
+  $('event').addEventListener('change',renderPreview);
+  $('text').addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); send(); } });
+  $('sendBtn').addEventListener('click',send);
+  $('verifyBtn').addEventListener('click',runVerify);
+  $('clearLog').addEventListener('click',function(){ state.logs=[]; renderLog(); });
+  $('clearThread').addEventListener('click',function(){
+    var t=$('thread'); t.querySelectorAll('.msg,.note').forEach(function(n){ n.remove(); }); $('empty').style.display=''; state.lastSent=null;
+  });
+  $('copyJson').addEventListener('click',function(){ copy($('payloadPre').textContent,this); });
+  $('copyCurl').addEventListener('click',function(){
+    var body=$('payloadPre').textContent.split("'").join("'\\''");
+    copy("curl -X POST '"+fullUrl()+"' -H 'Content-Type: application/json' -d '"+body+"'",this);
+  });
+
+  applyChannel(); applyMode(); renderLog();
+})();
+</script>
+</body>
+</html>
